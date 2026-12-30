@@ -1,0 +1,345 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public brand, CEO contact details, WhatsApp configuration, social media links, and package metadata managed by Tolvexis administrators.",
+      "type": "object",
+      "properties": {
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display brand name."
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Primary brand tagline."
+        },
+        "officialEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Official Tolvexis contact email."
+        },
+        "displayPhone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 32,
+          "description": "Formatted phone/WhatsApp number shown to visitors."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[0-9]{8,20}$",
+          "description": "Digits-only international WhatsApp number for wa.me links."
+        },
+        "whatsappGreeting": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Default greeting message for the floating WhatsApp button."
+        },
+        "ceoName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Founder and CEO name."
+        },
+        "ceoTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Founder and CEO role title."
+        },
+        "coFounderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Co-founder full name."
+        },
+        "ceoEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Direct CEO email address."
+        },
+        "ceoPhone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 32,
+          "description": "Direct CEO phone/WhatsApp display value."
+        },
+        "ceoLinkedin": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Direct CEO LinkedIn profile URL (empty string if not yet linked)."
+        },
+        "ceoPortraitUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional CEO portrait image URL."
+        },
+        "ceoMessage": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000,
+          "description": "Executive message displayed in the CEO section."
+        },
+        "socials": {
+          "type": "object",
+          "description": "Official Tolvexis social media URLs managed by admin after account creation."
+        },
+        "packages": {
+          "type": "object",
+          "description": "Configurable pricing labels, turnaround times, and WhatsApp templates for Starter, Business, and Enterprise."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the admin who last updated settings."
+        }
+      },
+      "required": [
+        "brandName",
+        "tagline",
+        "officialEmail",
+        "displayPhone",
+        "whatsappNumber",
+        "whatsappGreeting",
+        "ceoName",
+        "ceoTitle",
+        "coFounderName",
+        "ceoEmail",
+        "ceoPhone",
+        "ceoLinkedin",
+        "ceoPortraitUrl",
+        "ceoMessage",
+        "socials",
+        "packages",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "ContactInquiry": {
+      "title": "ContactInquiry",
+      "description": "Client lead submitted via the Contact form. Readable and manageable only by admins.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "serviceInterest": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "contacted", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "email", "phone", "serviceInterest", "message", "status", "createdAt", "updatedAt"]
+    },
+    "CareerApplication": {
+      "title": "CareerApplication",
+      "description": "Remote job application submitted via the Careers modal. Readable and manageable only by admins.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "portfolioUrl": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 400
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewing", "shortlisted", "rejected"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "email", "role", "portfolioUrl", "message", "status", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Registry of additional admin user UIDs granted access to the Tolvexis Admin Portal.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "note", "addedBy", "createdAt"]
+    },
+    "PromotionalOffer": {
+      "title": "PromotionalOffer",
+      "description": "Promotional deals and discount offers managed by the Tolvexis owner and displayed dynamically when active and non-expired.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "badgeText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36
+        },
+        "promoCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "targetPackage": {
+          "type": "string",
+          "enum": ["all", "starter", "business", "enterprise"]
+        },
+        "expiresAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "displayType": {
+          "type": "string",
+          "enum": ["top_banner", "featured_card", "popup_modal"]
+        },
+        "animationStyle": {
+          "type": "string",
+          "enum": ["slide_in", "pulse_glow", "bounce_reveal", "shimmer_gradient", "zoom_fade"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "badgeText",
+        "promoCode",
+        "targetPackage",
+        "expiresAt",
+        "displayType",
+        "animationStyle",
+        "active",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    }
+  },
+  "firestore": {
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "SiteSettings" },
+      "description": "Singleton public document at /siteSettings/public holding live brand, CEO, social media, and package settings."
+    },
+    "/contactInquiries/{inquiryId}": {
+      "schema": { "$ref": "ContactInquiry" },
+      "description": "Inbound contact inquiries submitted by visitors. Write-only for public; full read/manage access for verified admins."
+    },
+    "/careerApplications/{applicationId}": {
+      "schema": { "$ref": "CareerApplication" },
+      "description": "Remote team career applications. Write-only for public; full read/manage access for verified admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "AdminUser" },
+      "description": "Additional admin authorization entries managed solely by bootstrapped super-admins."
+    },
+    "/promotionalOffers/{offerId}": {
+      "schema": { "$ref": "PromotionalOffer" },
+      "description": "Promotional deals and discount offers. Public can read active offers only; owner admin has full CRUD."
+    }
+  }
+}
