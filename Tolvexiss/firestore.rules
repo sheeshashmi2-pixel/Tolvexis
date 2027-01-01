@@ -1,0 +1,340 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isSuperAdmin() {
+      return isEmailVerified() &&
+        request.auth.token.email == 'numl-isb-f25-01217@numls.edu.pk';
+    }
+
+    function isAdmin() {
+      return isSuperAdmin();
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidEmail(val) {
+      return isBoundedString(val, 5, 120) &&
+        val.matches('^[^ @]+@[^ @]+[.][^ @]+$');
+    }
+
+    function isValidUrlOrEmpty(val, maxLen) {
+      return val is string && val.size() <= maxLen && (
+        val == '' || val.matches('^https?://.+')
+      );
+    }
+
+    function isValidSocialEntry(entry) {
+      return entry is map &&
+        entry.keys().hasAll(['url', 'enabled']) &&
+        entry.keys().hasOnly(['url', 'enabled']) &&
+        entry.enabled is bool &&
+        entry.url is string &&
+        entry.url.size() <= 300 &&
+        (entry.url == '' || entry.url.matches('^https?://.+'));
+    }
+
+    function isValidSocials(socials) {
+      return socials is map &&
+        socials.keys().hasAll(['instagram', 'facebook', 'linkedin', 'x', 'github']) &&
+        socials.keys().hasOnly(['instagram', 'facebook', 'linkedin', 'x', 'github']) &&
+        isValidSocialEntry(socials.instagram) &&
+        isValidSocialEntry(socials.facebook) &&
+        isValidSocialEntry(socials.linkedin) &&
+        isValidSocialEntry(socials.x) &&
+        isValidSocialEntry(socials.github);
+    }
+
+    function isValidPackageEntry(pkg) {
+      return pkg is map &&
+        pkg.keys().hasAll(['name', 'priceLabel', 'turnaround', 'subtitle', 'whatsappMessage', 'deliverables']) &&
+        pkg.keys().hasOnly(['name', 'priceLabel', 'turnaround', 'subtitle', 'whatsappMessage', 'deliverables']) &&
+        pkg.name is string && pkg.name.size() >= 1 && pkg.name.size() <= 60 &&
+        pkg.priceLabel is string && pkg.priceLabel.size() >= 1 && pkg.priceLabel.size() <= 60 &&
+        pkg.turnaround is string && pkg.turnaround.size() >= 1 && pkg.turnaround.size() <= 60 &&
+        pkg.subtitle is string && pkg.subtitle.size() >= 1 && pkg.subtitle.size() <= 200 &&
+        pkg.whatsappMessage is string && pkg.whatsappMessage.size() >= 1 && pkg.whatsappMessage.size() <= 300 &&
+        pkg.deliverables is list &&
+        pkg.deliverables.size() >= 1 &&
+        pkg.deliverables.size() <= 10 &&
+        pkg.deliverables[0] is string &&
+        pkg.deliverables[0].size() <= 140;
+    }
+
+    function isValidPackages(pkgs) {
+      return pkgs is map &&
+        pkgs.keys().hasAll(['starter', 'business', 'enterprise']) &&
+        pkgs.keys().hasOnly(['starter', 'business', 'enterprise']) &&
+        isValidPackageEntry(pkgs.starter) &&
+        isValidPackageEntry(pkgs.business) &&
+        isValidPackageEntry(pkgs.enterprise);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'brandName', 'tagline', 'officialEmail', 'displayPhone', 'whatsappNumber',
+          'whatsappGreeting', 'ceoName', 'ceoTitle', 'coFounderName', 'ceoEmail',
+          'ceoPhone', 'ceoLinkedin', 'ceoPortraitUrl', 'ceoMessage', 'socials',
+          'packages', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'brandName', 'tagline', 'officialEmail', 'displayPhone', 'whatsappNumber',
+          'whatsappGreeting', 'ceoName', 'ceoTitle', 'coFounderName', 'ceoEmail',
+          'ceoPhone', 'ceoLinkedin', 'ceoPortraitUrl', 'ceoMessage', 'socials',
+          'packages', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 80 &&
+        data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 140 &&
+        data.officialEmail is string && data.officialEmail.size() >= 5 && data.officialEmail.size() <= 120 &&
+        data.displayPhone is string && data.displayPhone.size() >= 5 && data.displayPhone.size() <= 32 &&
+        data.whatsappNumber is string && data.whatsappNumber.size() >= 8 && data.whatsappNumber.size() <= 20 &&
+        data.whatsappGreeting is string && data.whatsappGreeting.size() >= 1 && data.whatsappGreeting.size() <= 300 &&
+        data.ceoName is string && data.ceoName.size() >= 1 && data.ceoName.size() <= 100 &&
+        data.ceoTitle is string && data.ceoTitle.size() >= 1 && data.ceoTitle.size() <= 100 &&
+        data.coFounderName is string && data.coFounderName.size() >= 1 && data.coFounderName.size() <= 100 &&
+        data.ceoEmail is string && data.ceoEmail.size() >= 5 && data.ceoEmail.size() <= 120 &&
+        data.ceoPhone is string && data.ceoPhone.size() >= 5 && data.ceoPhone.size() <= 32 &&
+        data.ceoLinkedin is string && data.ceoLinkedin.size() <= 300 &&
+        data.ceoPortraitUrl is string && data.ceoPortraitUrl.size() <= 500 &&
+        data.ceoMessage is string && data.ceoMessage.size() >= 10 && data.ceoMessage.size() <= 2000 &&
+        data.socials is map &&
+        data.socials.keys().hasAll(['instagram', 'facebook', 'linkedin', 'x', 'github']) &&
+        data.socials.keys().hasOnly(['instagram', 'facebook', 'linkedin', 'x', 'github']) &&
+        data.packages is map &&
+        data.packages.keys().hasAll(['starter', 'business', 'enterprise']) &&
+        data.packages.keys().hasOnly(['starter', 'business', 'enterprise']) &&
+        data.updatedAt is timestamp &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidContactInquiry(data) {
+      return data.keys().hasAll([
+          'name',
+          'email',
+          'phone',
+          'serviceInterest',
+          'message',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name',
+          'email',
+          'phone',
+          'serviceInterest',
+          'message',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isBoundedString(data.name, 2, 100) &&
+        isValidEmail(data.email) &&
+        isBoundedString(data.phone, 0, 32) &&
+        isBoundedString(data.serviceInterest, 2, 100) &&
+        isBoundedString(data.message, 10, 2000) &&
+        data.status in ['new', 'contacted', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidCareerApplication(data) {
+      return data.keys().hasAll([
+          'name',
+          'email',
+          'role',
+          'portfolioUrl',
+          'message',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name',
+          'email',
+          'role',
+          'portfolioUrl',
+          'message',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isBoundedString(data.name, 2, 100) &&
+        isValidEmail(data.email) &&
+        isBoundedString(data.role, 2, 100) &&
+        isBoundedString(data.portfolioUrl, 4, 400) &&
+        data.portfolioUrl.matches('^https?://.+') &&
+        isBoundedString(data.message, 10, 2000) &&
+        data.status in ['new', 'reviewing', 'shortlisted', 'rejected'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'note', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'note', 'addedBy', 'createdAt']) &&
+        isValidEmail(data.email) &&
+        isBoundedString(data.note, 0, 120) &&
+        data.addedBy == request.auth.uid &&
+        data.createdAt == request.time;
+    }
+
+    // --- Collection: /siteSettings/{settingId} ---
+    match /siteSettings/{settingId} {
+      allow get: if settingId == 'public';
+      allow list: if false;
+      allow create: if settingId == 'public' &&
+        isSignedIn() &&
+        isAdmin() &&
+        isValidSiteSettings(incoming());
+      allow update: if settingId == 'public' &&
+        isSignedIn() &&
+        isAdmin() &&
+        isValidSiteSettings(incoming());
+      allow delete: if false;
+    }
+
+    // --- Collection: /contactInquiries/{inquiryId} ---
+    match /contactInquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) &&
+        isValidContactInquiry(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(inquiryId) &&
+        isSignedIn() &&
+        isValidContactInquiry(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    // --- Collection: /careerApplications/{applicationId} ---
+    match /careerApplications/{applicationId} {
+      allow get: if isValidId(applicationId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(applicationId) &&
+        isValidCareerApplication(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(applicationId) &&
+        isSignedIn() &&
+        isValidCareerApplication(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(applicationId) && isAdmin();
+    }
+
+    function isValidPromotionalOffer(data) {
+      return data.keys().hasAll([
+          'title',
+          'description',
+          'badgeText',
+          'promoCode',
+          'targetPackage',
+          'expiresAt',
+          'displayType',
+          'animationStyle',
+          'active',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'title',
+          'description',
+          'badgeText',
+          'promoCode',
+          'targetPackage',
+          'expiresAt',
+          'displayType',
+          'animationStyle',
+          'active',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        isBoundedString(data.title, 2, 100) &&
+        isBoundedString(data.description, 0, 300) &&
+        isBoundedString(data.badgeText, 1, 36) &&
+        isBoundedString(data.promoCode, 0, 40) &&
+        data.targetPackage in ['all', 'starter', 'business', 'enterprise'] &&
+        isBoundedString(data.expiresAt, 0, 40) &&
+        data.displayType in ['top_banner', 'featured_card', 'popup_modal'] &&
+        data.animationStyle in ['slide_in', 'pulse_glow', 'bounce_reveal', 'shimmer_gradient', 'zoom_fade'] &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    // --- Collection: /admins/{adminUid} ---
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isSuperAdmin();
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Collection: /promotionalOffers/{offerId} ---
+    match /promotionalOffers/{offerId} {
+      allow get: if isValidId(offerId) && (existing().active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isValidId(offerId) &&
+        isSignedIn() &&
+        isValidPromotionalOffer(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(offerId) &&
+        isSignedIn() &&
+        isValidPromotionalOffer(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'description',
+          'badgeText',
+          'promoCode',
+          'targetPackage',
+          'expiresAt',
+          'displayType',
+          'animationStyle',
+          'active',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if isValidId(offerId) && isAdmin();
+    }
+  }
+}
